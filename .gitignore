@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ty_cache/
+.venv/
+dist/
+build/
+.coverage
+coverage.xml
+htmlcov/
+actionlint
+.env
+.env.*

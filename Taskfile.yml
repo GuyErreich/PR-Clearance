@@ -1,0 +1,82 @@
+# Copyright (c) 2026 Guy Erreich
+#
+# SPDX-License-Identifier: MIT
+version: "3"
+
+set: [errexit, pipefail]
+
+tasks:
+  install:
+    desc: Sync locked dependencies with uv
+    cmds:
+      - uv lock --check
+      - uv sync --frozen --group dev
+    sources:
+      - pyproject.toml
+      - uv.lock
+
+  audit:
+    desc: Audit locked dependencies with uv
+    cmds:
+      - uv audit --frozen
+
+  lint:
+    desc: Lint Python code with ruff
+    cmds:
+      - uv run ruff check .
+
+  format:
+    desc: Format Python code with ruff
+    cmds:
+      - uv run ruff format .
+
+  format-check:
+    desc: Verify formatting with ruff
+    cmds:
+      - uv run ruff format --check .
+
+  type-check:
+    desc: Run ty static type check
+    cmds:
+      - uv run ty check
+
+  test:
+    desc: Run pytest suite
+    cmds:
+      - uv run pytest
+
+  license-deps:
+    desc: Verify third-party Python dependency licenses against allowlist
+    cmds:
+      - >-
+        uv run pip-licenses
+        --allow-only="MIT;MIT License;BSD;BSD License;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Apache Software License;Apache-2.0 OR BSD-2-Clause;ISC;ISC License;ISC License (ISCL);PSF;PSF-2.0;Python Software Foundation License;MPL-2.0;Mozilla Public License 2.0 (MPL 2.0)"
+
+  license-check:
+    desc: Verify SPDX license headers (SkyWalking Eyes)
+    cmds:
+      - |
+        docker run --rm \
+          -v "$PWD:/github/workspace" \
+          -w /github/workspace \
+          apache/skywalking-eyes:0.8.0@sha256:dd138eb0277407ecfcf0beebf2157c5fa092413a2c4041c162e1df87bd3716e8 \
+          header check -c .licenserc.yaml
+
+  license-fix:
+    desc: Apply missing SPDX license headers (SkyWalking Eyes)
+    cmds:
+      - |
+        docker run --rm \
+          -v "$PWD:/github/workspace" \
+          -w /github/workspace \
+          apache/skywalking-eyes:0.8.0@sha256:dd138eb0277407ecfcf0beebf2157c5fa092413a2c4041c162e1df87bd3716e8 \
+          header fix -c .licenserc.yaml
+
+  actionlint:
+    desc: Lint GitHub Actions workflows
+    cmds:
+      - actionlint -color
+
+  all:
+    desc: Run lint, format-check, type-check, test, audit, and dependency license check
+    deps: [lint, format-check, type-check, test, audit, license-deps]

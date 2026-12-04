@@ -1,0 +1,49 @@
+# Copyright (c) 2026 Guy Erreich
+#
+# SPDX-License-Identifier: MIT
+name: Publish Release - Staging
+
+on:
+  push:
+    tags:
+      - "*.*.*-rc"
+
+concurrency:
+  group: publish-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create staging prerelease
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.ref }}
+
+      - name: Get GitHub App Token
+        uses: ./.github/actions/app-authentication
+        id: app-token
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+
+      - name: Create GitHub Pre-release
+        uses: ./.github/actions/gh-release
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+
+      - name: Staging Summary
+        run: |
+          {
+            echo "### Staging prerelease"
+            echo "Published GitHub prerelease for \`${{ github.ref_name }}\`."
+            echo ""
+            echo "PyPI staging publishing is tracked in the follow-up PyPI issue."
+          } >> "$GITHUB_STEP_SUMMARY"

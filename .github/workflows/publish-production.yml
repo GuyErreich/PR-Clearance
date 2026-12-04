@@ -1,0 +1,84 @@
+# Copyright (c) 2026 Guy Erreich
+#
+# SPDX-License-Identifier: MIT
+name: Publish Release - Production
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+      - "!*.*.*-rc"
+      - "!*.*.*-dev"
+
+concurrency:
+  group: publish-production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create production release
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.ref }}
+
+      - name: Published-ref guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_SHA="$(git rev-parse HEAD)"
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$TAG_SHA" origin/main; then
+            echo "Tag ${{ github.ref_name }} ($TAG_SHA) is not an ancestor of origin/main."
+            echo "Production tags must land on main first."
+            exit 1
+          fi
+          echo "Published-ref guard passed: $TAG_SHA is on main."
+
+      - name: Get GitHub App Token
+        uses: ./.github/actions/app-authentication
+        id: app-token
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+
+      - name: Create GitHub Release
+        uses: ./.github/actions/gh-release
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure Git for App
+        run: |
+          git config user.name "${{ steps.app-token.outputs.user-name }}"
+          git config user.email "${{ steps.app-token.outputs.user-email }}"
+          git remote set-url origin "https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git"
+
+      - name: Update floating major tag
+        run: |
+          set -euo pipefail
+          MAJOR="${GITHUB_REF_NAME%%.*}"
+          MAJOR="${MAJOR#v}"
+          FLOATING_TAG="v${MAJOR}"
+          COMMIT_SHA=$(git rev-parse "${GITHUB_REF_NAME}^{commit}")
+          git tag -fa "${FLOATING_TAG}" \
+            -m "Floating ${FLOATING_TAG} pointer to ${GITHUB_REF_NAME}" \
+            "${COMMIT_SHA}"
+          git push origin "refs/tags/${FLOATING_TAG}" --force
+          echo "Updated ${FLOATING_TAG} tag to ${GITHUB_REF_NAME} (${COMMIT_SHA})"
+
+      - name: Marketplace & PyPI reminder
+        run: |
+          {
+            echo "### Production release"
+            echo "Created GitHub Release for \`${{ github.ref_name }}\` and updated its floating major tag."
+            echo ""
+            echo "- First release: tick **Publish to Marketplace** in the GitHub Release UI."
+            echo "- PyPI publishing is tracked in the follow-up PyPI issue."
+          } >> "$GITHUB_STEP_SUMMARY"

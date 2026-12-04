@@ -1,0 +1,25 @@
+# Copyright (c) 2026 Guy Erreich
+#
+# SPDX-License-Identifier: MIT
+header:
+  license:
+    spdx-id: MIT
+    copyright-owner: Guy Erreich
+    content: |
+      Copyright (c) 2026 Guy Erreich
+
+      SPDX-License-Identifier: MIT
+  paths:
+    - src
+    - tests
+    - .github
+    - action.yml
+    - Taskfile.yml
+    - auto_semver_config.yml
+  paths-ignore:
+    - '**/*.json'
+    - '**/*.md'
+    - '**/__pycache__/**'
+    - '**/*.egg-info/**'
+    - '**/py.typed'
+    - '.github/CODEOWNERS'

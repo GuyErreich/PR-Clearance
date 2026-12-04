@@ -1,0 +1,72 @@
+# Copyright (c) 2026 Guy Erreich
+#
+# SPDX-License-Identifier: MIT
+name: "PR Clearance"
+description: "Measure PR review cost, sync clearance labels, and propose deterministic stack splits."
+branding:
+  icon: "layers"
+  color: "blue"
+
+inputs:
+  github-token:
+    description: "GitHub token used to post/update the PR comment and sync clearance labels."
+    required: false
+    default: ${{ github.token }}
+  config-path:
+    description: "Path to the pr-clearance YAML configuration file."
+    required: false
+    default: ".github/pr-clearance.yml"
+  budget:
+    description: "Optional override for the review point budget."
+    required: false
+    default: ""
+  label-prefix:
+    description: "Optional override for the clearance label prefix."
+    required: false
+    default: ""
+  fail-on-split:
+    description: "Fail the workflow step when the PR exceeds the clearance budget."
+    required: false
+    default: "false"
+  comment:
+    description: "Create or update the sticky PR Clearance comment."
+    required: false
+    default: "true"
+
+outputs:
+  score:
+    description: "Total PR clearance review points."
+    value: ${{ steps.run-clearance.outputs.score }}
+  tier:
+    description: "Assigned clearance tier (easy, moderate, heavy, or split)."
+    value: ${{ steps.run-clearance.outputs.tier }}
+  label:
+    description: "Applied clearance label name."
+    value: ${{ steps.run-clearance.outputs.label }}
+  within-budget:
+    description: "Whether the PR is within the configured review budget."
+    value: ${{ steps.run-clearance.outputs.within-budget }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv and Python
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        python-version: "3.12"
+        enable-cache: false
+
+    - name: Run pr-clearance ci
+      id: run-clearance
+      shell: bash
+      env:
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_CONFIG_PATH: ${{ inputs.config-path }}
+        INPUT_BUDGET: ${{ inputs.budget }}
+        INPUT_LABEL_PREFIX: ${{ inputs.label-prefix }}
+        INPUT_FAIL_ON_SPLIT: ${{ inputs.fail-on-split }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+      run: |
+        set -euo pipefail
+        env -u UV_PROJECT_ENVIRONMENT -u UV_FROZEN \
+          uv run --no-dev --project "${GITHUB_ACTION_PATH}" pr-clearance ci

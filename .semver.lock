@@ -1,0 +1,7 @@
+version: 0.1.1-dev
+source_branch: dependabot/github_actions/dev/github-actions-3f41e07431
+target_branch: dev
+target_base_sha: d3d51fa4a6bdb67920f555e4465569b2a017b3f7
+finalized: false
+managed_by: auto-semver
+branch_role: release

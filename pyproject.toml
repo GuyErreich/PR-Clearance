@@ -1,0 +1,105 @@
+[project]
+name = "pr-clearance"
+version = "0.1.0"
+description = "Measure PR review cost and propose deterministic stack splits."
+authors = [{ name = "Guy Erreich", email = "gerreich.dev@gmail.com" }]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+keywords = ["git", "github-actions", "code-review", "pr-stack", "gh-stack"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Version Control :: Git",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pydantic>=2.10,<3",
+  "pyyaml>=6.0.2,<7",
+]
+
+[project.scripts]
+pr-clearance = "pr_clearance.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/GuyErreich/PR-Clearance"
+Source = "https://github.com/GuyErreich/PR-Clearance"
+Issues = "https://github.com/GuyErreich/PR-Clearance/issues"
+Security = "https://github.com/GuyErreich/PR-Clearance/security/policy"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pr_clearance"]
+
+[dependency-groups]
+dev = [
+  "pip-licenses>=5.0",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "pytest-mock>=3.14",
+  "ruff>=0.15.0",
+  "ty>=0.0.86",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "N", "D", "I", "UP", "B", "SIM", "ANN", "RUF"]
+ignore = [
+  "D104",
+  "D203",
+  "D212",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+known-first-party = ["pr_clearance", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "D", "E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.environment]
+root = ["src"]
+
+[tool.ty.rules]
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-return = "error"
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q --cov=src/pr_clearance --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = false
+omit = ["**/__init__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "if __name__ == .__main__.:",
+]
